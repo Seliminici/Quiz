@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Das Schwestern Quiz</title>
+<style>
+  :root{--bg:#1d1530;--card:#fffaf2;--ink:#2a2140;--accent:#e2525c;--accent2:#f2b84b;--ok:#2f9e6b;--muted:#8a809c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:radial-gradient(circle at 20% 10%,#3a2860 0,transparent 50%),radial-gradient(circle at 90% 90%,#5a2340 0,transparent 45%),var(--bg);
+    color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;overflow-x:hidden}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .card{background:var(--card);width:100%;max-width:520px;border-radius:24px;padding:32px 26px;box-shadow:0 20px 60px rgba(0,0,0,.4);position:relative}
+  h1{margin:0 0 6px;font-size:1.7rem}
+  p{line-height:1.5}
+  .muted{color:var(--muted);font-size:.95rem}
+  input{width:100%;font:inherit;font-size:1.1rem;padding:14px 16px;border:2px solid #e3dccf;border-radius:14px;background:#fff;color:var(--ink);outline:none;margin:14px 0 10px}
+  input:focus{border-color:var(--accent2)}
+  button{font:inherit;font-size:1rem;border:0;border-radius:14px;padding:13px 18px;cursor:pointer;font-weight:600;transition:transform .1s}
+  button:active{transform:scale(.97)}
+  .primary{background:var(--accent);color:#fff;width:100%}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .row button{flex:1}
+  .ghost{background:#f1ebe0;color:var(--ink)}
+  .bar{height:8px;background:#efe7da;border-radius:99px;overflow:hidden;margin:4px 0 18px}
+  .bar>div{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .4s}
+  .meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);font-weight:600}
+  .q{font-size:1.3rem;font-weight:700;margin:6px 0 4px;line-height:1.35}
+  .quotewrap{display:flex;align-items:center;gap:6px;margin:14px 0 10px}
+  .quotewrap input{margin:0}
+  .qm{font-size:2.4rem;font-weight:800;color:var(--accent);line-height:1;font-family:Georgia,serif}
+  .qm.open{align-self:flex-end;margin-bottom:6px}
+  .qm.close{align-self:flex-start;margin-top:6px}
+  .qm.hidden{display:none}
+  .quotenote{font-size:.85rem;color:var(--accent);font-weight:600;margin-top:4px}
+  .msg{min-height:1.5em;font-weight:600;margin-top:10px}
+  .msg.bad{color:var(--accent)} .msg.good{color:var(--ok)}
+  .hint{background:#fff3d6;border-radius:12px;padding:10px 14px;margin-top:10px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em;font-size:1.05rem;word-break:break-word}
+  .hint small{display:block;font-family:inherit;letter-spacing:0;color:var(--muted);font-size:.8rem;margin-bottom:2px}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+  .pop{animation:pop .45s}
+  @keyframes pop{40%{transform:scale(1.03)}}
+  .slide{animation:slide .4s ease-out}
+  @keyframes slide{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+  .center{text-align:center}
+  .hidden{display:none}
+
+  /* Startbildschirm */
+  #splash h1.title{font-size:2.5rem;line-height:1.1;margin:10px 0 8px;background:linear-gradient(90deg,var(--accent),#b24bd6,var(--accent2),var(--accent));
+    background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+  @keyframes shine{to{background-position:300% 0}}
+  .hearts{font-size:2.8rem;letter-spacing:.2em}
+  .hearts span{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+  .hearts span:nth-child(2){animation-delay:.3s}.hearts span:nth-child(3){animation-delay:.6s}
+  @keyframes bob{50%{transform:translateY(-10px) rotate(-6deg)}}
+  .fadein{animation:fadein .5s ease-out}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Gewinner */
+  .trophy{font-size:4.5rem;margin:0;animation:bounce 1.2s ease-in-out infinite}
+  @keyframes bounce{50%{transform:translateY(-14px) scale(1.06)}}
+  .winner{font-size:2.6rem;font-weight:900;margin:6px 0;color:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.08)}}
+  .outro{font-size:1.25rem;font-weight:700;line-height:1.45}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="card" id="card">
+
+  <div id="splash" class="center">
+    <div class="hearts"><span>💖</span><span>👭</span><span>💖</span></div>
+    <h1 class="title">Das Schwestern Quiz</h1>
+    <p class="muted">Nur für die allerbeste Schwester der Welt.</p>
+    <div id="pwArea" class="hidden fadein">
+      <form id="loginForm" autocomplete="off">
+        <input id="pw" type="password" placeholder="🔒 Passwort">
+        <button class="primary" type="submit" id="loginBtn">Öffnen</button>
+      </form>
+      <div class="msg bad" id="loginMsg"></div>
+    </div>
+    <button class="primary" id="splashBtn" style="margin-top:14px">Quiz starten</button>
+  </div>
+
+  <div id="intro" class="hidden center">
+    <div class="hearts"><span>✨</span><span>🎁</span><span>✨</span></div>
+    <h1 id="title"></h1>
+    <p id="introText"></p>
+    <button class="primary" id="startBtn">Los geht’s!</button>
+    <div class="row hidden" id="resumeRow"><button class="ghost" id="restartBtn">Von vorne anfangen</button></div>
+  </div>
+
+  <div id="quiz" class="hidden">
+    <div class="meta"><span id="counter"></span><span id="score"></span></div>
+    <div class="bar"><div id="progress"></div></div>
+    <div id="qblock">
+      <div class="q" id="question"></div>
+      <div class="quotenote hidden" id="quoteNote">💬 Gesucht ist ein Zitat</div>
+      <form id="answerForm" autocomplete="off">
+        <div class="quotewrap">
+          <span class="qm open hidden" id="qmOpen">„</span>
+          <input id="answer" type="text" placeholder="Deine Antwort" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <span class="qm close hidden" id="qmClose">“</span>
+        </div>
+        <button class="primary" type="submit">Prüfen</button>
+      </form>
+    </div>
+    <div class="row">
+      <button class="ghost" id="hintBtn">💡 Tipp</button>
+      <button class="ghost" id="skipBtn">Auflösen</button>
+    </div>
+    <div class="hint hidden" id="hintBox"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div id="done" class="hidden center">
+    <p class="trophy">🏆</p>
+    <div class="winner" id="winnerTitle"></div>
+    <p id="finalScore" class="muted" style="font-weight:600"></p>
+    <p class="outro" id="outro"></p>
+    <button class="ghost" id="againBtn" style="margin-top:8px">Nochmal spielen</button>
+  </div>
+
+</div>
+
+<script>
+const PAYLOAD = {"salt": "OjzM+NcggSBljIgHJNpsHQ==", "iv": "p4xv9uOxZhF41Zb8", "ct": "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", "iter": 600000};
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let DATA = null, state = {i:0, score:0}, hints = 0, busy = false;
+const key = "quiz-progress-" + PAYLOAD.salt.slice(0,8);
+
+function show(id){ ["splash","intro","quiz","done"].forEach(x => $(x).classList.toggle("hidden", x!==id));
+  $("card").classList.remove("fadein"); void $("card").offsetWidth; $("card").classList.add("fadein"); }
+function save(){ try{ localStorage.setItem(key, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(key)); }catch(e){ return null; } }
+function shake(){ $("card").classList.remove("shake"); void $("card").offsetWidth; $("card").classList.add("shake"); }
+
+/* ---------- Konfetti ---------- */
+const cv = $("confetti"), cx = cv.getContext("2d"); let parts = [], running = false;
+function resize(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+addEventListener("resize", resize); resize();
+const COLORS = ["#e2525c","#f2b84b","#b24bd6","#4bb3e2","#2f9e6b","#ff8fb1","#ffffff"];
+function confetti(n, fromTop){
+  for (let k=0;k<n;k++){
+    parts.push({
+      x: fromTop ? Math.random()*innerWidth : innerWidth/2 + (Math.random()-.5)*120,
+      y: fromTop ? -20 - Math.random()*innerHeight*.6 : innerHeight*.45,
+      vx: fromTop ? (Math.random()-.5)*2 : (Math.random()-.5)*14,
+      vy: fromTop ? 2+Math.random()*3 : -6-Math.random()*9,
+      r: Math.random()*Math.PI, vr:(Math.random()-.5)*.3,
+      w: 6+Math.random()*6, h: 8+Math.random()*8,
+      c: COLORS[Math.floor(Math.random()*COLORS.length)],
+      heart: Math.random()<.12, life: 0
+    });
+  }
+  if (!running){ running = true; requestAnimationFrame(tick); }
+}
+function tick(){
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  parts = parts.filter(p => p.y < innerHeight+40 && p.life < 600);
+  for (const p of parts){
+    p.life++; p.vy += .18; p.vx *= .99; p.x += p.vx + Math.sin(p.life/12); p.y += Math.min(p.vy, 6); p.r += p.vr;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r);
+    if (p.heart){ cx.font = "18px sans-serif"; cx.fillText("💖",-9,9); }
+    else { cx.fillStyle = p.c; cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.life/8))+2); }
+    cx.restore();
+  }
+  if (parts.length) requestAnimationFrame(tick); else { running = false; cx.clearRect(0,0,innerWidth,innerHeight); }
+}
+function confettiRain(seconds){
+  const end = Date.now()+seconds*1000;
+  (function burst(){ confetti(40, true); if (Date.now()<end) setTimeout(burst, 350); })();
+}
+
+/* ---------- Login ---------- */
+async function decrypt(pw){
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b64(PAYLOAD.salt), iterations:PAYLOAD.iter, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64(PAYLOAD.iv)}, k, b64(PAYLOAD.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+$("splashBtn").addEventListener("click", () => {
+  $("splashBtn").classList.add("hidden"); $("pwArea").classList.remove("hidden"); $("pw").focus();
+});
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginBtn").textContent = "Entschlüssele …"; $("loginMsg").textContent = "";
+  try {
+    DATA = await decrypt($("pw").value);
+    $("title").textContent = DATA.title;
+    $("introText").textContent = DATA.intro;
+    const saved = load();
+    if (saved && saved.i > 0 && saved.i < DATA.questions.length){
+      state = saved; $("startBtn").textContent = `Weiter bei Frage ${state.i+1}`; $("resumeRow").classList.remove("hidden");
+    }
+    confetti(80, false);
+    show("intro");
+  } catch(err){
+    $("loginMsg").textContent = "Falsches Passwort 🙈"; shake();
+  }
+  $("loginBtn").textContent = "Öffnen";
+});
+
+/* ---------- Antworten prüfen ---------- */
+function norm(s){
+  return s.toLowerCase().trim()
+    .replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+    .normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/[^a-z0-9]/g,"");
+}
+function lev(a,b){
+  const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=1;j<=n;j++) d[0][j]=j;
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function correct(input, answers){
+  const x = norm(input); if(!x) return false;
+  return answers.some(a => { const y = norm(a); const tol = y.length>=9?2:y.length>=5?1:0; return x===y || lev(x,y)<=tol; });
+}
+const answerText = q => q.hint || q.a[0];
+const shown = q => q.quote ? `„${answerText(q)}“` : answerText(q);
+
+function render(){
+  busy = false;
+  const qs = DATA.questions, q = qs[state.i];
+  $("counter").textContent = `Frage ${state.i+1} von ${qs.length}`;
+  $("score").textContent = `⭐ ${state.score}`;
+  $("progress").style.width = (state.i/qs.length*100)+"%";
+  $("question").textContent = q.q;
+  ["qmOpen","qmClose","quoteNote"].forEach(id => $(id).classList.toggle("hidden", !q.quote));
+  $("answer").placeholder = q.quote ? "Zitat eingeben" : "Deine Antwort";
+  $("answer").value = ""; $("msg").textContent = ""; $("msg").className = "msg";
+  $("hintBox").classList.add("hidden"); hints = 0;
+  $("hintBtn").disabled = false; $("hintBtn").textContent = "💡 Tipp";
+  $("qblock").classList.remove("slide"); void $("qblock").offsetWidth; $("qblock").classList.add("slide");
+  $("answer").focus();
+}
+
+function hintText(word, level){
+  return [...word].map((c,i) => {
+    if (c === " ") return "  ";
+    if (!/[A-Za-zÄÖÜäöüß0-9]/.test(c)) return c;
+    if (level>=2 && i===0) return c.toUpperCase();
+    if (level>=3 && i%2===0) return c;
+    return "_";
+  }).join(" ");
+}
+$("hintBtn").addEventListener("click", () => {
+  const q = DATA.questions[state.i];
+  hints = Math.min(3, hints+1);
+  const labels = ["","So viele Buchstaben hat die Antwort:","Mit erstem Buchstaben:","Noch mehr Buchstaben:"];
+  $("hintBox").innerHTML = `<small>${labels[hints]}</small>`;
+  let t = hintText(answerText(q), hints); if (q.quote) t = "„ " + t + " “";
+  $("hintBox").appendChild(document.createTextNode(t));
+  $("hintBox").classList.remove("hidden");
+  if (hints>=3){ $("hintBtn").disabled = true; $("hintBtn").textContent = "Keine Tipps mehr"; }
+});
+
+function next(){
+  state.i++; save();
+  if (state.i >= DATA.questions.length) finish(); else render();
+}
+$("answerForm").addEventListener("submit", e => {
+  e.preventDefault(); if (busy) return;
+  const q = DATA.questions[state.i];
+  if (correct($("answer").value, q.a)){
+    busy = true; state.score++;
+    $("msg").textContent = ["Richtig! 🎉","Jaaa! ✨","Natürlich! 😎","Korrekt! 🙌","Schwesternpower! 💪"][Math.floor(Math.random()*5)];
+    $("msg").className = "msg good"; $("score").textContent = `⭐ ${state.score}`;
+    $("card").classList.remove("pop"); void $("card").offsetWidth; $("card").classList.add("pop");
+    confetti(120, false);
+    setTimeout(next, 1300);
+  } else {
+    $("msg").textContent = "Leider nicht … versuch’s nochmal oder hol dir einen Tipp!";
+    $("msg").className = "msg bad"; shake();
+  }
+});
+$("skipBtn").addEventListener("click", () => {
+  if (busy) return; busy = true;
+  $("msg").textContent = `Die Antwort war: ${shown(DATA.questions[state.i])}`; $("msg").className = "msg bad";
+  setTimeout(next, 2400);
+});
+
+function finish(){
+  $("progress").style.width = "100%";
+  $("winnerTitle").textContent = DATA.winnerTitle;
+  $("finalScore").textContent = `${state.score} von ${DATA.questions.length} Fragen richtig`;
+  $("outro").textContent = DATA.outro;
+  show("done");
+  confetti(200, false); confettiRain(6);
+}
+$("startBtn").addEventListener("click", () => { show("quiz"); render(); });
+$("restartBtn").addEventListener("click", () => { state = {i:0,score:0}; save(); show("quiz"); render(); });
+$("againBtn").addEventListener("click", () => { state = {i:0,score:0}; save(); show("quiz"); render(); });
+</script>
+</body>
+</html>
