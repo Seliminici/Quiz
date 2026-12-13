@@ -55,6 +55,18 @@
   .slide{animation:slide .4s ease-out}
   @keyframes slide{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
   .center{text-align:center}
+  .nav{font-size:.9rem;padding:10px 14px}
+  .nav:disabled{opacity:.35;cursor:default}
+  .review{margin:14px 0 4px;padding:14px 16px;border-radius:14px;font-weight:700;font-size:1.1rem}
+  .review small{display:block;font-size:.8rem;font-weight:600;opacity:.75;margin-bottom:2px}
+  .review.right{background:#e2f5ea;color:#1f7a50}
+  .review.skipped{background:#fde6e7;color:#b8323c}
+  #ovList{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;padding-right:4px}
+  .ov{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #efe7da}
+  .ov .ic{font-size:1.2rem;line-height:1.3}
+  .ov .qq{font-size:.88rem;color:var(--muted);font-weight:600;line-height:1.35}
+  .ov .aa{font-weight:800;margin-top:2px}
+  .ov .yy{font-size:.82rem;color:var(--muted);margin-top:1px}
   .hidden{display:none}
 
   /* Startbildschirm */
@@ -108,6 +120,7 @@
     <div id="qblock">
       <div class="q" id="question"></div>
       <div class="notes"><span class="quotenote hidden" id="quoteNote">💬 Gesucht ist ein Zitat</span><span class="wordnote hidden" id="wordNote"></span></div>
+      <div class="review hidden" id="review"></div>
       <form id="answerForm" autocomplete="off">
         <div class="quotewrap">
           <span class="qm open hidden" id="qmOpen">„</span>
@@ -119,9 +132,13 @@
         <button class="primary" type="submit">Prüfen</button>
       </form>
     </div>
-    <div class="row">
+    <div class="row" id="playRow">
       <button class="ghost" id="hintBtn">💡 Tipp</button>
       <button class="ghost" id="skipBtn">Auflösen</button>
+    </div>
+    <div class="row">
+      <button class="ghost nav" id="backBtn">← Zurück</button>
+      <button class="ghost nav hidden" id="fwdBtn">Weiter →</button>
     </div>
     <div class="hint hidden" id="hintBox"></div>
     <div class="msg" id="msg"></div>
@@ -132,19 +149,28 @@
     <div class="winner" id="winnerTitle"></div>
     <p id="finalScore" style="font-size:1.35rem;font-weight:800;margin:8px 0 4px"></p>
     <p class="outro" id="outro"></p>
-    <button class="ghost" id="againBtn" style="margin-top:8px">Nochmal spielen</button>
+    <button class="primary" id="overviewBtn" style="margin-top:8px">📋 Übersicht ansehen</button>
+    <button class="ghost" id="againBtn" style="margin-top:10px;width:100%">Nochmal spielen</button>
+  </div>
+
+  <div id="overview" class="hidden">
+    <h1>Übersicht</h1>
+    <p class="muted" id="ovSummary"></p>
+    <div id="ovList"></div>
+    <button class="ghost" id="ovBackBtn" style="width:100%;margin-top:14px">← Zurück zum Ergebnis</button>
   </div>
 
 </div>
 
 <script>
-const PAYLOAD = {"salt": "jmGByifyLoDq9EEOrY4Imw==", "iv": "Y6jaWgYYB0CqTAFU", "ct": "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", "iter": 600000};
+const PAYLOAD = {"salt": "vJ2TmsEZIHMPaNWK/rU/aw==", "iv": "B4HTr36PNLLmLcSc", "ct": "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", "iter": 600000};
 const $ = id => document.getElementById(id);
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-let DATA = null, state = {i:0, score:0}, hints = 0, busy = false;
+let DATA = null, state = {i:0, score:0, results:[]}, hints = 0, busy = false, view = 0;
+const fresh = () => ({i:0, score:0, results:[]});
 const key = "quiz-progress-" + PAYLOAD.salt.slice(0,8);
 
-function show(id){ ["splash","intro","quiz","done"].forEach(x => $(x).classList.toggle("hidden", x!==id));
+function show(id){ ["splash","intro","quiz","done","overview"].forEach(x => $(x).classList.toggle("hidden", x!==id));
   $("card").classList.remove("fadein"); void $("card").offsetWidth; $("card").classList.add("fadein"); }
 function save(){ try{ localStorage.setItem(key, JSON.stringify(state)); }catch(e){} }
 function load(){ try{ return JSON.parse(localStorage.getItem(key)); }catch(e){ return null; } }
@@ -182,9 +208,11 @@ function tick(){
   }
   if (parts.length) requestAnimationFrame(tick); else { running = false; cx.clearRect(0,0,innerWidth,innerHeight); }
 }
+let rainEnd = 0;
+function stopConfetti(){ rainEnd = 0; parts = []; }
 function confettiRain(seconds){
-  const end = Date.now()+seconds*1000;
-  (function burst(){ confetti(40, true); if (Date.now()<end) setTimeout(burst, 350); })();
+  const end = rainEnd = Date.now()+seconds*1000;
+  (function burst(){ if (rainEnd!==end) return; confetti(40, true); if (Date.now()<end && rainEnd===end) setTimeout(burst, 350); })();
 }
 
 /* ---------- Login ---------- */
@@ -208,7 +236,7 @@ $("loginForm").addEventListener("submit", async e => {
     $("introText").textContent = DATA.intro;
     const saved = load();
     if (saved && saved.i > 0 && saved.i < DATA.questions.length){
-      state = saved; $("startBtn").textContent = `Weiter bei Frage ${state.i+1}`; $("resumeRow").classList.remove("hidden");
+      state = saved; state.results = state.results || []; $("startBtn").textContent = `Weiter bei Frage ${state.i+1}`; $("resumeRow").classList.remove("hidden");
     }
     confetti(80, false);
     show("intro");
@@ -242,8 +270,20 @@ const shown = q => q.quote ? `„${answerText(q)}“` : answerText(q);
 
 function render(){
   busy = false;
-  const qs = DATA.questions, q = qs[state.i];
-  $("counter").textContent = `Frage ${state.i+1} von ${qs.length}`;
+  const qs = DATA.questions, q = qs[view], reviewing = view < state.i, lookBack = view+1 < state.i;
+  $("counter").textContent = lookBack ? `Frage ${view+1} von ${qs.length} · Rückblick` : `Frage ${view+1} von ${qs.length}`;
+  $("backBtn").disabled = view === 0;
+  $("fwdBtn").classList.toggle("hidden", !reviewing);
+  $("fwdBtn").textContent = view+1 >= qs.length ? "Zum Ergebnis 🏆" : view+1 === state.i ? "Nächste Frage →" : "Weiter →";
+  ["answerForm","playRow"].forEach(id => $(id).classList.toggle("hidden", reviewing));
+  $("review").classList.toggle("hidden", !reviewing);
+  if (reviewing){
+    const r = state.results[view] || {};
+    $("review").className = "review " + (r.status === "right" ? "right" : "skipped");
+    $("review").innerHTML = r.status === "right"
+      ? `<small>✅ Richtig beantwortet</small>` : `<small>🙈 Aufgelöst – die Antwort war</small>`;
+    $("review").appendChild(document.createTextNode(shown(q)));
+  }
   $("score").textContent = `⭐ ${state.score}`;
   $("progress").style.width = (state.i/qs.length*100)+"%";
   $("question").textContent = q.q;
@@ -259,8 +299,13 @@ function render(){
   $("hintBox").classList.add("hidden"); hints = 0;
   $("hintBtn").disabled = false; $("hintBtn").textContent = "💡 Tipp";
   $("qblock").classList.remove("slide"); void $("qblock").offsetWidth; $("qblock").classList.add("slide");
-  $("answer").focus();
+  if (!reviewing) $("answer").focus();
 }
+$("backBtn").addEventListener("click", () => { if (busy || view===0) return; view--; render(); });
+$("fwdBtn").addEventListener("click", () => {
+  if (view+1 >= DATA.questions.length && state.i >= DATA.questions.length) return finish();
+  if (view < state.i){ view++; render(); }
+});
 
 $("answer").addEventListener("input", () => {
   const typed = $("answer").value.trim() ? $("answer").value.trim().split(/\s+/).length : 0;
@@ -287,14 +332,14 @@ $("hintBtn").addEventListener("click", () => {
 });
 
 function next(){
-  state.i++; save();
+  state.i++; view = state.i; save();
   if (state.i >= DATA.questions.length) finish(); else render();
 }
 $("answerForm").addEventListener("submit", e => {
   e.preventDefault(); if (busy) return;
   const q = DATA.questions[state.i];
   if (correct($("answer").value, q.a)){
-    busy = true; state.score++;
+    busy = true; state.score++; state.results[state.i] = {status:"right", given:$("answer").value.trim(), hints};
     $("msg").textContent = ["Richtig! 🎉","Jaaa! ✨","Natürlich! 😎","Korrekt! 🙌","Schwesternpower! 💪"][Math.floor(Math.random()*5)];
     $("msg").className = "msg good"; $("score").textContent = `⭐ ${state.score}`;
     $("card").classList.remove("pop"); void $("card").offsetWidth; $("card").classList.add("pop");
@@ -307,8 +352,8 @@ $("answerForm").addEventListener("submit", e => {
 });
 $("skipBtn").addEventListener("click", () => {
   if (busy) return; busy = true;
-  $("msg").textContent = `Die Antwort war: ${shown(DATA.questions[state.i])}`; $("msg").className = "msg bad";
-  setTimeout(next, 2400);
+  state.results[state.i] = {status:"skipped", hints};
+  state.i++; save(); render();   // view bleibt auf der Frage -> Antwort wird angezeigt, Weiter per Klick
 });
 
 function finish(){
@@ -319,9 +364,27 @@ function finish(){
   show("done");
   confetti(200, false); confettiRain(6);
 }
-$("startBtn").addEventListener("click", () => { show("quiz"); render(); });
-$("restartBtn").addEventListener("click", () => { state = {i:0,score:0}; save(); show("quiz"); render(); });
-$("againBtn").addEventListener("click", () => { state = {i:0,score:0}; save(); show("quiz"); render(); });
+function overview(){
+  const qs = DATA.questions, right = state.results.filter(r => r && r.status==="right").length;
+  const withHints = state.results.filter(r => r && r.status==="right" && r.hints).length;
+  $("ovSummary").textContent = `✅ ${right} richtig · 🙈 ${qs.length-right} aufgelöst` + (withHints ? ` · 💡 ${withHints}× mit Tipp` : "");
+  $("ovList").innerHTML = "";
+  qs.forEach((q,k) => {
+    const r = state.results[k] || {}, ok = r.status === "right";
+    const row = document.createElement("div"); row.className = "ov";
+    row.innerHTML = `<div class="ic">${ok ? "✅" : "🙈"}</div><div><div class="qq"></div><div class="aa"></div><div class="yy"></div></div>`;
+    row.querySelector(".qq").textContent = `${k+1}. ${q.q}`;
+    row.querySelector(".aa").textContent = shown(q);
+    row.querySelector(".yy").textContent = ok ? `Deine Antwort: ${r.given}${r.hints ? " · 💡 mit Tipp" : ""}` : "Aufgelöst";
+    $("ovList").appendChild(row);
+  });
+  stopConfetti(); show("overview");
+}
+$("overviewBtn").addEventListener("click", overview);
+$("ovBackBtn").addEventListener("click", () => show("done"));
+$("startBtn").addEventListener("click", () => { view = state.i; show("quiz"); render(); });
+$("restartBtn").addEventListener("click", () => { state = fresh(); view = 0; save(); show("quiz"); render(); });
+$("againBtn").addEventListener("click", () => { state = fresh(); view = 0; save(); show("quiz"); render(); });
 </script>
 </body>
 </html>
